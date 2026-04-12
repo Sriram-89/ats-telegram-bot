@@ -4,7 +4,8 @@ import os
 from PyPDF2 import PdfReader
 from docx import Document
 
-TOKEN = "8673514614:AAGKtE5smUUayDpIzzi91TZ2OQH6swnJEBQ"
+# 🔐 Token from environment (Render)
+TOKEN = os.getenv("BOT_TOKEN")
 
 # -------- FUNCTIONS --------
 
@@ -41,19 +42,27 @@ def calculate_score(text):
 # -------- HANDLERS --------
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    context.user_data.clear()  # reset previous data
+
     await update.message.reply_text(
-        "👋 Welcome!\n\n📄 Upload your resume (PDF/DOCX)\n📋 Job description optional\n"
+        "👋 Welcome!\n\n"
+        "📄 Upload your resume (PDF/DOCX)"
     )
 
 async def handle_file(update: Update, context: ContextTypes.DEFAULT_TYPE):
     file = await update.message.document.get_file()
-    file_path = f"resume_{update.message.from_user.id}.pdf"
+
+    # Detect file type properly
+    file_name = update.message.document.file_name
+    file_path = f"{update.message.from_user.id}_{file_name}"
     
     await file.download_to_drive(file_path)
     context.user_data["resume"] = file_path
 
     await update.message.reply_text(
-        "✅ Resume received!\n\n📋 Upload job description or ⏭ type /skip to continue without JD"
+        "✅ Resume received!\n\n"
+        "📋 Upload job description (optional)\n"
+        "⏭ Type /skip to continue without JD"
     )
 
 async def skip(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -67,7 +76,8 @@ async def skip(update: Update, context: ContextTypes.DEFAULT_TYPE):
     score = calculate_score(text)
 
     await update.message.reply_text(
-        f"📊 ATS Score: {score}/100\n\n⚠ Based on general ATS standards\n"
+        f"📊 ATS Score: {score}/100\n\n"
+        f"⚠ Based on general ATS standards\n\n"
         f"Thanks for using ATS Checker Bot!\n\n"
         f"🔁 You can upload another resume anytime\n"
         f"Type /start to begin again\n\n"
@@ -90,15 +100,18 @@ async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
     score = min(100, int((match / len(jd_words)) * 100))
 
     await update.message.reply_text(
-        f"📊 ATS Score: {score}/100\n\n🎯 Based on Job Description"
-        f"🙏 Thanks for using ATS Checker Bot!\n\n"
+        f"📊 ATS Score: {score}/100\n\n"
+        f"🎯 Based on Job Description\n\n"
+        f"Thanks for using ATS Checker Bot!\n\n"
         f"🔁 You can upload another resume anytime\n"
         f"Type /start to begin again\n\n"
         f"💼 All the best for your career!"
-
     )
 
 # -------- APP SETUP --------
+
+if not TOKEN:
+    raise ValueError("❌ BOT_TOKEN not found! Set environment variable.")
 
 app = ApplicationBuilder().token(TOKEN).build()
 
